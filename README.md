@@ -24,4 +24,4 @@ Original placeholder names and art-free UI. Built from the 113-table schema/stor
 
 ## Iterative slices
 
-See `SLICES.md`. Current deploy: Slice 1 — Sail + Dock. Baseline revert tag: `slice-0-v2-story-runner`.
+See `SLICES.md`. Current deploy: Slice 5 — Liberate Outcome. Baseline revert tag: `slice-0-v2-story-runner`. See `DEVLOG.md` for slice order and reproduction steps.
