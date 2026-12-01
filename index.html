@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pirate RPG Prototype Slice 4 — Tactical Fight</title>
+<title>Pirate RPG Prototype Slice 5 — Liberate Outcome</title>
 <style>
 :root{--bg:#07111f;--panel:#0e1d33;--panel2:#122642;--text:#eef6ff;--muted:#9fb6d1;--blue:#38bdf8;--gold:#fbbf24;--red:#fb7185;--green:#34d399;--line:#24466f}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 20% 0,#12365f 0,transparent 34%),linear-gradient(180deg,#07111f,#050b14);color:var(--text)}
@@ -20,8 +20,8 @@ button{border:0;border-radius:999px;padding:11px 16px;background:var(--blue);col
 </head>
 <body>
 <header>
-<h1>Pirate RPG <span>Slice 4</span></h1>
-<p class="sub">Slice 4: sail, dock, walk, bond, then win a tactical captain fight. Data owns facts. Story owns order. Save owns progress.</p>
+<h1>Pirate RPG <span>Slice 5</span></h1>
+<p class="sub">Slice 5: full loop. Sail, dock, walk, bond, fight, choose island outcome, depart. Data owns facts. Story owns order. Save owns progress.</p>
 <div class="stats">
 <div class="stat"><span>Bounty</span><b id="bounty">0</b></div>
 <div class="stat"><span>Berries</span><b id="berries">120</b></div>
@@ -61,7 +61,7 @@ const islands=[
  {id:'bastion',name:'Navy Bastion',tag:'Navy island',desc:'Patrol base. Bounty pressure rises here.'}
 ];
 let s;
-function fresh(){return {save_version:2,slice:'slice-4-tactical-fight',phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,turn:0,guard:false,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
+function fresh(){return {save_version:2,slice:'slice-5-liberate-outcome',phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,turn:0,guard:false,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
 function log(msg){s.log.unshift(msg);render();}
 function render(){window.__pirateState=s;window.dispatchEvent(new CustomEvent("pirate-state"));
  document.getElementById('bounty').textContent=s.bounty.toLocaleString();
@@ -89,7 +89,7 @@ function scene(){
   ['Regroup','Crew uses sluice timing. Mira joins if trust and wound pass.',[['Regroup','regroup']]],
   ['Parallel fights','Role fights: Vale vs enforcer, Mira vs lookout, Bram vs dock crew.',[['Start role fights','parallel']]],
   ['Captain fight','Captain Vale faces Tax Captain Rook. Ideology clash: freedom vs control.',[]],
-  ['Feast','Town feasts. Mira chooses the crew.',[['Hold feast','feast']]],
+  ['Liberate choice','Choose island outcome. Liberate builds alliance. Plunder pays more berries, raises fear and Navy pressure.',[['Liberate island','liberate'],['Plunder island','plunder']]],
   ['World reacts','Bounty poster updates. Navy patrols rise. Rival crew notices.',[['Read poster','world']]],
   ['Depart','Route clue opens Coral Shoal. Arc ends on departure.',[['Sail to Coral Shoal','depart']]]
  ];
@@ -110,9 +110,9 @@ function act(k){
  if(k==='flashback'){s.phase=7;s.wound=true;log('Ledger revealed. Mira wound resolved.');}
  if(k==='regroup'){s.phase=8;if(s.wound&&(s.trust>=50||s.respect>=30)){s.recruited=true;log('Mira joins crew. Wound resolved and bond gate passed.');}else{log('Mira waits. Bond gate not passed.');}}
  if(k==='parallel'){s.phase=9;s.enemyHp=100;log('Role fights won. Captain fight starts.');}
- if(k==='feast'){s.phase=11;s.berries+=80;log('Feast held. Town gives 80 berries.');}
- if(k==='world'){s.phase=12;s.bounty+=30000000;log('Bounty poster: 30,000,000. Navy pressure rises.');}
- if(k==='depart'){s.phase=13;s.route=true;s.island='coral';s.outcome='Liberated';log('Departed. Route to Coral Shoal open.');}
+ if(k==='liberate'){s.phase=11;s.outcome='Liberated';s.berries+=80;log('Island liberated. Alliance formed. Town gives 80 berries.');} if(k==='plunder'){s.phase=11;s.outcome='Plundered';s.berries+=220;s.trust-=10;log('Island plundered. +220 berries. Trust -10. Navy pressure rises.');}
+ if(k==='world'){s.phase=12;const gain=s.outcome==='Plundered'?45000000:30000000;s.bounty+=gain;log('Bounty poster: '+gain.toLocaleString()+'. Outcome: '+s.outcome+'. Navy pressure rises.');}
+ if(k==='depart'){s.phase=13;s.route=true;s.island='coral';log('Departed. Route to Coral Shoal open. Outcome kept: '+s.outcome+'.');}
  render();
 }
 function battle(kind){
@@ -129,7 +129,7 @@ function battle(kind){
  if(s.crewHp<=0){s.crewHp=35;s.enemyHp=70;s.turn=0;log('Crew regroups at low HP. Guard the Sluice Charge.');}
  render();
 }
-function saveGame(){s.save_version=2;s.slice='slice-4-tactical-fight';localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
+function saveGame(){s.save_version=2;s.slice='slice-5-liberate-outcome';localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
 function loadGame(){const raw=localStorage.getItem('pirate-rpg-prototype');if(raw){s=JSON.parse(raw);log('Loaded save.');}else{log('No save found.');}render();}
 function resetGame(){s=fresh();log('New run started.');render();}
 s=fresh();render();
