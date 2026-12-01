@@ -1,6 +1,6 @@
-# Pirate RPG Prototype
+# Pirate RPG Prototype v2
 
-Playable browser prototype for the Pirate RPG story runner.
+Playable Three.js browser prototype for the Pirate RPG story runner. Uses Three.js from https://threejs.org with https://threejs-journey.com/ as the learning reference.
 
 ## Run
 
