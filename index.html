@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pirate RPG Prototype v2 — Three.js</title>
+<title>Pirate RPG Prototype Slice 1 — Sail + Dock</title>
 <style>
 :root{--bg:#07111f;--panel:#0e1d33;--panel2:#122642;--text:#eef6ff;--muted:#9fb6d1;--blue:#38bdf8;--gold:#fbbf24;--red:#fb7185;--green:#34d399;--line:#24466f}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 20% 0,#12365f 0,transparent 34%),linear-gradient(180deg,#07111f,#050b14);color:var(--text)}
@@ -20,8 +20,8 @@ button{border:0;border-radius:999px;padding:11px 16px;background:var(--blue);col
 </head>
 <body>
 <header>
-<h1>Pirate RPG <span>Prototype v2</span></h1>
-<p class="sub">Playable Three.js story-runner prototype. Data owns facts. Story owns order. Save owns progress. Run one island arc in 3D: land, bond, split, lose, regroup, fight, feast, world reacts.</p>
+<h1>Pirate RPG <span>Slice 1</span></h1>
+<p class="sub">Slice 1: sail the ship, dock at Driftwood Cay, then run the island arc. Data owns facts. Story owns order. Save owns progress.</p>
 <div class="stats">
 <div class="stat"><span>Bounty</span><b id="bounty">0</b></div>
 <div class="stat"><span>Berries</span><b id="berries">120</b></div>
@@ -31,7 +31,7 @@ button{border:0;border-radius:999px;padding:11px 16px;background:var(--blue);col
 </header>
 <main class="wrap">
 <section class="card">
-<h2>3D Sea</h2><div id="scene3d" aria-label="Three.js pirate sea scene"></div><p class="small v2links">Built with <a href="https://threejs.org" target="_blank" rel="noreferrer">Three.js</a>. Learning reference: <a href="https://threejs-journey.com/" target="_blank" rel="noreferrer">Three.js Journey</a>. Drag to orbit. Ship moves when route opens.</p><h2>Sea Map</h2>
+<h2>3D Sea</h2><div id="scene3d" aria-label="Three.js pirate sea scene"></div><p class="small v2links">Built with <a href="https://threejs.org" target="_blank" rel="noreferrer">Three.js</a>. Learning reference: <a href="https://threejs-journey.com/" target="_blank" rel="noreferrer">Three.js Journey</a>. Drag to orbit. Sail with WASD or arrows. Dock button activates near Driftwood Cay. Route opens after liberation.</p><div id="sailControls"><button id="dockBtn" disabled>Dock at Driftwood Cay</button><button class="secondary" data-move="up">↑</button><button class="secondary" data-move="left">←</button><button class="secondary" data-move="down">↓</button><button class="secondary" data-move="right">→</button><span id="perfHud" class="small">Perf: loading</span></div><h2>Sea Map</h2>
 <div class="map" id="map"></div>
 <h2>Arc Loop</h2>
 <div class="phases" id="phases"></div>
@@ -61,7 +61,7 @@ const islands=[
  {id:'bastion',name:'Navy Bastion',tag:'Navy island',desc:'Patrol base. Bounty pressure rises here.'}
 ];
 let s;
-function fresh(){return {phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
+function fresh(){return {save_version:2,slice:'slice-1-sail-dock',phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
 function log(msg){s.log.unshift(msg);render();}
 function render(){window.__pirateState=s;window.dispatchEvent(new CustomEvent("pirate-state"));
  document.getElementById('bounty').textContent=s.bounty.toLocaleString();
@@ -125,7 +125,7 @@ function battle(kind){
  if(s.crewHp<=0){s.crewHp=35;s.enemyHp=70;log('Crew regroups at low HP. Try Sluice Strike.');}
  render();
 }
-function saveGame(){localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
+function saveGame(){s.save_version=2;s.slice='slice-1-sail-dock';localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
 function loadGame(){const raw=localStorage.getItem('pirate-rpg-prototype');if(raw){s=JSON.parse(raw);log('Loaded save.');}else{log('No save found.');}render();}
 function resetGame(){s=fresh();log('New run started.');render();}
 s=fresh();render();
@@ -149,10 +149,10 @@ const drift=island(-6,0,0x22c55e,1); const coral=island(0,-5,0xf472b6,.85); cons
 const ship=new THREE.Group(); const hull=new THREE.Mesh(new THREE.BoxGeometry(1.8,.5,.8),new THREE.MeshStandardMaterial({color:0x92400e,roughness:.7})); hull.position.y=.45; ship.add(hull); const mast=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.8,8),new THREE.MeshStandardMaterial({color:0x78350f})); mast.position.y=1.4; ship.add(mast); const sail=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.2),new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide})); sail.position.set(.15,1.5,0); ship.add(sail); ship.position.set(-6,.2,2.6); scene.add(ship);
 const routeMat=new THREE.LineBasicMaterial({color:0xfbbf24}); const routeGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-6,.8,1),new THREE.Vector3(-3,.8,-2),new THREE.Vector3(0,.8,-4)]); const route=new THREE.Line(routeGeo,routeMat); route.visible=false; scene.add(route);
 const marker=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshStandardMaterial({color:0xfbbf24,emissive:0x92400e})); marker.position.set(-6,3.2,0); scene.add(marker);
-let target=new THREE.Vector3(-6,.2,2.6);
+let target=new THREE.Vector3(-6,.2,2.6); const keys={}; let manual=false; const dockBtn=document.getElementById('dockBtn'); const perfHud=document.getElementById('perfHud'); addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; manual=true;}); addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;}); document.querySelectorAll('[data-move]').forEach(btn=>{const dir=btn.dataset.move; btn.addEventListener('pointerdown',()=>{keys[dir]=true;manual=true;}); btn.addEventListener('pointerup',()=>keys[dir]=false); btn.addEventListener('pointerleave',()=>keys[dir]=false);}); dockBtn.addEventListener('click',()=>{const st=window.__pirateState; if(st&&st.phase===0&&window.act) window.act('land');});
 function sync(){const st=window.__pirateState||{}; route.visible=!!st.route; target=st.route?new THREE.Vector3(0,.2,-2.4):new THREE.Vector3(-6,.2,2.6); marker.material.color.set(st.phase>=9?0xfb7185:0xfbbf24); marker.position.y=3.2+Math.sin(performance.now()/500)*.15;}
 window.addEventListener('pirate-state',sync); sync();
-function tick(t){requestAnimationFrame(tick); for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i); pos.setZ(i,base[i]+Math.sin(x*.7+t*.002)*.08+Math.cos(y*.6+t*.0016)*.06);} pos.needsUpdate=true; oceanGeo.computeVertexNormals(); ship.position.lerp(target,.035); ship.rotation.y=Math.sin(t*.001)*.08; ship.position.y=.2+Math.sin(t*.002)*.08; marker.rotation.y+=.02; controls.update(); renderer.render(scene,camera);} tick(0);
+function tick(t){requestAnimationFrame(tick); for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i); pos.setZ(i,base[i]+Math.sin(x*.7+t*.002)*.08+Math.cos(y*.6+t*.0016)*.06);} pos.needsUpdate=true; oceanGeo.computeVertexNormals(); const speed=.08; if(keys.w||keys.arrowup||keys.up) ship.position.z-=speed; if(keys.s||keys.arrowdown||keys.down) ship.position.z+=speed; if(keys.a||keys.arrowleft||keys.left) ship.position.x-=speed; if(keys.d||keys.arrowright||keys.right) ship.position.x+=speed; ship.position.x=THREE.MathUtils.clamp(ship.position.x,-14,14); ship.position.z=THREE.MathUtils.clamp(ship.position.z,-12,12); if(!manual) ship.position.lerp(target,.035); const dockDist=ship.position.distanceTo(new THREE.Vector3(-6,.2,2.6)); const canDock=dockDist<2.2; dockBtn.disabled=!canDock; dockBtn.textContent=canDock?'Dock at Driftwood Cay':'Sail closer to dock'; if(perfHud && Math.floor(t/500)!==Math.floor((t-16)/500)) perfHud.textContent='Perf: '+renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles+' tris'; ship.rotation.y=Math.sin(t*.001)*.08; ship.position.y=.2+Math.sin(t*.002)*.08; marker.rotation.y+=.02; controls.update(); renderer.render(scene,camera);} tick(0);
 addEventListener('resize',()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);});
 </script>
 </body>

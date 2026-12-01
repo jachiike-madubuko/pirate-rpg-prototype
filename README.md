@@ -1,4 +1,4 @@
-# Pirate RPG Prototype v2
+# Pirate RPG Prototype — Slice 1
 
 Playable Three.js browser prototype for the Pirate RPG story runner. Uses Three.js from https://threejs.org with https://threejs-journey.com/ as the learning reference.
 
@@ -21,3 +21,7 @@ Land, explore, meet cast, bond, split crew, first loss, flashback, regroup, para
 - Browser save/load
 
 Original placeholder names and art-free UI. Built from the 113-table schema/story design.
+
+## Iterative slices
+
+See `SLICES.md`. Current deploy: Slice 1 — Sail + Dock. Baseline revert tag: `slice-0-v2-story-runner`.
