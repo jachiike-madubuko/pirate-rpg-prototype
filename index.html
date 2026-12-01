@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pirate RPG Prototype Slice 3 — Bond Choice</title>
+<title>Pirate RPG Prototype Slice 4 — Tactical Fight</title>
 <style>
 :root{--bg:#07111f;--panel:#0e1d33;--panel2:#122642;--text:#eef6ff;--muted:#9fb6d1;--blue:#38bdf8;--gold:#fbbf24;--red:#fb7185;--green:#34d399;--line:#24466f}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 20% 0,#12365f 0,transparent 34%),linear-gradient(180deg,#07111f,#050b14);color:var(--text)}
@@ -20,8 +20,8 @@ button{border:0;border-radius:999px;padding:11px 16px;background:var(--blue);col
 </head>
 <body>
 <header>
-<h1>Pirate RPG <span>Slice 3</span></h1>
-<p class="sub">Slice 3: sail, dock, walk, choose who to help, then run the island arc. Data owns facts. Story owns order. Save owns progress.</p>
+<h1>Pirate RPG <span>Slice 4</span></h1>
+<p class="sub">Slice 4: sail, dock, walk, bond, then win a tactical captain fight. Data owns facts. Story owns order. Save owns progress.</p>
 <div class="stats">
 <div class="stat"><span>Bounty</span><b id="bounty">0</b></div>
 <div class="stat"><span>Berries</span><b id="berries">120</b></div>
@@ -61,7 +61,7 @@ const islands=[
  {id:'bastion',name:'Navy Bastion',tag:'Navy island',desc:'Patrol base. Bounty pressure rises here.'}
 ];
 let s;
-function fresh(){return {save_version:2,slice:'slice-3-bond-choice',phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
+function fresh(){return {save_version:2,slice:'slice-4-tactical-fight',phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,turn:0,guard:false,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
 function log(msg){s.log.unshift(msg);render();}
 function render(){window.__pirateState=s;window.dispatchEvent(new CustomEvent("pirate-state"));
  document.getElementById('bounty').textContent=s.bounty.toLocaleString();
@@ -97,7 +97,7 @@ function scene(){
  document.getElementById('sceneTitle').textContent=sc[0];
  document.getElementById('sceneText').textContent=sc[1];
  a.innerHTML=sc[2].map(x=>`<button onclick="act('${x[1]}')">${x[0]}</button>`).join('');
- if(s.phase===9){b.innerHTML=`<button onclick="battle('attack')">Attack</button><button class="secondary" onclick="battle('guard')">Guard</button><button class="warn" onclick="battle('special')">Sluice Strike</button>`;}
+ if(s.phase===9){b.innerHTML=`<p class="small">Turn ${s.turn+1}. Rook intent: ${(s.turn+1)%3===0?'Sluice Charge — Guard blocks most damage':'Strike'}. ${s.recruited?'Crew Combo unlocked.':'Recruit Mira to unlock Crew Combo.'}</p><button onclick="battle('attack')">Attack</button><button class="secondary" onclick="battle('guard')">Guard</button><button class="warn" onclick="battle('special')">Sluice Strike</button><button onclick="battle('combo')" ${s.recruited?'':'disabled'}>Crew Combo</button>`;}
  if(s.phase>=13){a.innerHTML=`<button onclick="resetGame()">Run arc again</button>`;document.getElementById('sceneTitle').textContent='Arc complete';document.getElementById('sceneText').textContent='Outcome: '+s.outcome+'. Route open. Save state kept in browser.';}
 }
 function act(k){
@@ -116,16 +116,20 @@ function act(k){
  render();
 }
 function battle(kind){
- let dmg=kind==='attack'?22:kind==='special'?38:8;
+ s.turn++;
+ let dmg=kind==='attack'?20:kind==='special'?36:kind==='combo'?30:6;
+ let intent=s.turn%3===0?'charge':'strike';
+ if(kind==='guard'){s.guard=true;}
  s.enemyHp-=dmg;
- let back=kind==='guard'?4:14;
- s.crewHp-=back;
- log(`Battle: ${kind} deals ${dmg}. Enemy hits back ${back}.`);
- if(s.enemyHp<=0){s.phase=10;s.enemyHp=0;log('Tax Captain Rook defeated. Island liberated.');}
- if(s.crewHp<=0){s.crewHp=35;s.enemyHp=70;log('Crew regroups at low HP. Try Sluice Strike.');}
+ let back=intent==='charge'?(s.guard?6:26):(s.guard?4:12);
+ s.crewHp-=back; s.guard=false;
+ const el=document.getElementById('scene3d'); el.style.transform='translateX(4px)'; setTimeout(()=>el.style.transform='',90);
+ log(`Turn ${s.turn}: ${kind} deals ${dmg}. Rook ${intent} hits back ${back}.`);
+ if(s.enemyHp<=0){s.phase=10;s.enemyHp=0;log('Tax Captain Rook defeated. Choose island outcome.');}
+ if(s.crewHp<=0){s.crewHp=35;s.enemyHp=70;s.turn=0;log('Crew regroups at low HP. Guard the Sluice Charge.');}
  render();
 }
-function saveGame(){s.save_version=2;s.slice='slice-3-bond-choice';localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
+function saveGame(){s.save_version=2;s.slice='slice-4-tactical-fight';localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
 function loadGame(){const raw=localStorage.getItem('pirate-rpg-prototype');if(raw){s=JSON.parse(raw);log('Loaded save.');}else{log('No save found.');}render();}
 function resetGame(){s=fresh();log('New run started.');render();}
 s=fresh();render();
