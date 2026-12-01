@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirate RPG Prototype</title>
+<style>
+:root{--bg:#07111f;--panel:#0e1d33;--panel2:#122642;--text:#eef6ff;--muted:#9fb6d1;--blue:#38bdf8;--gold:#fbbf24;--red:#fb7185;--green:#34d399;--line:#24466f}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 20% 0,#12365f 0,transparent 34%),linear-gradient(180deg,#07111f,#050b14);color:var(--text)}
+header{padding:28px 20px 14px;max-width:1180px;margin:auto}h1{margin:0;font-size:clamp(30px,5vw,56px);letter-spacing:-.04em}h1 span{color:var(--blue)}.sub{color:var(--muted);max-width:780px;line-height:1.5}
+.wrap{max-width:1180px;margin:auto;padding:14px 20px 34px;display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.stat{background:#08182d;border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:22px}.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.island{border:1px solid var(--line);background:#08182d;border-radius:16px;padding:14px}.island.active{outline:2px solid var(--blue)}.island.locked{opacity:.55}.tag{display:inline-block;padding:3px 8px;border-radius:999px;background:#12365f;color:#bfe7ff;font-size:12px}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.phase{padding:9px;border-radius:12px;background:#08182d;border:1px solid var(--line);color:var(--muted);font-size:13px}.phase.done{color:#052e22;background:var(--green);border-color:var(--green);font-weight:700}.phase.now{color:#08111f;background:var(--gold);border-color:var(--gold);font-weight:800}
+button{border:0;border-radius:999px;padding:11px 16px;background:var(--blue);color:#04111f;font-weight:800;cursor:pointer;margin:4px 4px 4px 0}button.secondary{background:#1e3a5f;color:var(--text)}button.warn{background:var(--gold)}button.danger{background:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+.log{height:260px;overflow:auto;background:#050d18;border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.45;color:#dbeafe}.log p{margin:0 0 8px}.small{color:var(--muted);font-size:13px;line-height:1.5}.bar{height:12px;background:#08182d;border-radius:999px;overflow:hidden;border:1px solid var(--line)}.fill{height:100%;background:linear-gradient(90deg,var(--green),var(--blue))}.enemy{background:linear-gradient(90deg,var(--red),var(--gold))}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.stats,.map,.phases{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>Pirate RPG <span>Prototype</span></h1>
+<p class="sub">Playable story-runner prototype. Data owns facts. Story owns order. Save owns progress. Run one island arc: land, bond, split, lose, regroup, fight, feast, world reacts.</p>
+<div class="stats">
+<div class="stat"><span>Bounty</span><b id="bounty">0</b></div>
+<div class="stat"><span>Berries</span><b id="berries">120</b></div>
+<div class="stat"><span>Crew</span><b id="crewCount">1</b></div>
+<div class="stat"><span>Route</span><b id="route">Locked</b></div>
+</div>
+</header>
+<main class="wrap">
+<section class="card">
+<h2>Sea Map</h2>
+<div class="map" id="map"></div>
+<h2>Arc Loop</h2>
+<div class="phases" id="phases"></div>
+<h2 id="sceneTitle">Driftwood Cay</h2>
+<p id="sceneText" class="small"></p>
+<div id="actions"></div>
+<h3>Battle</h3>
+<p class="small">Crew HP</p><div class="bar"><div class="fill" id="crewHp" style="width:100%"></div></div>
+<p class="small">Enemy HP</p><div class="bar"><div class="fill enemy" id="enemyHp" style="width:100%"></div></div>
+<div id="battleActions"></div>
+</section>
+<aside class="card">
+<h2>Crew + Bonds</h2>
+<div id="crew"></div>
+<h2>Story Log</h2>
+<div class="log" id="log"></div>
+<p><button class="secondary" onclick="saveGame()">Save</button><button class="secondary" onclick="loadGame()">Load</button><button class="danger" onclick="resetGame()">Reset</button></p>
+<h2>Data Contract</h2>
+<p class="small">113 tables. Content, save, combat split. Story tables drive phases, beats, questlines, outcomes, bounty pressure, routes, and recruitment.</p>
+</aside>
+</main>
+<script>
+const phases=['Land','Explore','Meet cast','Bond','Split','First loss','Flashback','Regroup','Parallel fights','Captain fight','Feast','World reacts','Depart'];
+const islands=[
+ {id:'driftwood',name:'Driftwood Cay',tag:'Starter arc',desc:'Dock town under a tax gang. Mira the navigator hides a route clue.'},
+ {id:'coral',name:'Coral Shoal',tag:'Rival island',desc:'Rival crew races for salvage. Unlocks after Driftwood outcome.'},
+ {id:'bastion',name:'Navy Bastion',tag:'Navy island',desc:'Patrol base. Bounty pressure rises here.'}
+];
+let s;
+function fresh(){return {phase:0,island:'driftwood',bounty:0,berries:120,crewHp:100,enemyHp:100,trust:20,respect:10,wound:false,recruited:false,route:false,outcome:'',log:[]};}
+function log(msg){s.log.unshift(msg);render();}
+function render(){
+ document.getElementById('bounty').textContent=s.bounty.toLocaleString();
+ document.getElementById('berries').textContent=s.berries;
+ document.getElementById('crewCount').textContent=s.recruited?2:1;
+ document.getElementById('route').textContent=s.route?'Open':'Locked';
+ document.getElementById('crewHp').style.width=Math.max(0,s.crewHp)+'%';
+ document.getElementById('enemyHp').style.width=Math.max(0,s.enemyHp)+'%';
+ document.getElementById('map').innerHTML=islands.map(i=>`<div class="island ${s.island===i.id?'active':''} ${i.id!=='driftwood'&&!s.route?'locked':''}"><span class="tag">${i.tag}</span><h3>${i.name}</h3><p class="small">${i.desc}</p></div>`).join('');
+ document.getElementById('phases').innerHTML=phases.map((p,i)=>`<div class="phase ${i<s.phase?'done':i===s.phase?'now':''}">${i+1}. ${p}</div>`).join('');
+ document.getElementById('crew').innerHTML=`<p><b>Captain Vale</b> — captain. Bounty ${s.bounty.toLocaleString()}.</p><p><b>Mira</b> — navigator. Trust ${s.trust}. Respect ${s.respect}. Wound ${s.wound?'resolved':'open'}. State: ${s.recruited?'official crew':'not joined'}.</p><p><b>Bram</b> — shipwright ally. Ship tier 1.</p>`;
+ document.getElementById('log').innerHTML=s.log.map(x=>`<p>${x}</p>`).join('')||'<p>Land on Driftwood Cay to start the arc.</p>';
+ scene();
+}
+function scene(){
+ const a=document.getElementById('actions'), b=document.getElementById('battleActions'); b.innerHTML='';
+ const scenes=[
+  ['Land on Driftwood Cay','Arc starts on landing. The dock crew fears the tax gang.',[['Land','land']]],
+  ['Explore island rules','Tax gang controls the dock. Mira knows the safe channel.',[['Explore dock','explore']]],
+  ['Meet Mira','Mira wants freedom to chart her own route. Her wound: debt to the tax gang.',[['Talk to Mira','meet']]],
+  ['Bond side quest','Repair the dock winch. Side quest raises trust.',[['Repair winch','bond']]],
+  ['Crew split','Vale scouts the gang storehouse. Mira reads tide marks. Bram guards the ship.',[['Split crew','split']]],
+  ['First loss','Gang captain floods the dock. Crew learns the sluice rule.',[['Face gang','firstloss']]],
+  ['Flashback','Mira reveals the debt ledger. Wound resolves. Dream aligns.',[['Reveal ledger','flashback']]],
+  ['Regroup','Crew uses sluice timing. Mira joins if trust and wound pass.',[['Regroup','regroup']]],
+  ['Parallel fights','Role fights: Vale vs enforcer, Mira vs lookout, Bram vs dock crew.',[['Start role fights','parallel']]],
+  ['Captain fight','Captain Vale faces Tax Captain Rook. Ideology clash: freedom vs control.',[]],
+  ['Feast','Town feasts. Mira chooses the crew.',[['Hold feast','feast']]],
+  ['World reacts','Bounty poster updates. Navy patrols rise. Rival crew notices.',[['Read poster','world']]],
+  ['Depart','Route clue opens Coral Shoal. Arc ends on departure.',[['Sail to Coral Shoal','depart']]]
+ ];
+ const sc=scenes[Math.min(s.phase,scenes.length-1)];
+ document.getElementById('sceneTitle').textContent=sc[0];
+ document.getElementById('sceneText').textContent=sc[1];
+ a.innerHTML=sc[2].map(x=>`<button onclick="act('${x[1]}')">${x[0]}</button>`).join('');
+ if(s.phase===9){b.innerHTML=`<button onclick="battle('attack')">Attack</button><button class="secondary" onclick="battle('guard')">Guard</button><button class="warn" onclick="battle('special')">Sluice Strike</button>`;}
+ if(s.phase>=13){a.innerHTML=`<button onclick="resetGame()">Run arc again</button>`;document.getElementById('sceneTitle').textContent='Arc complete';document.getElementById('sceneText').textContent='Outcome: '+s.outcome+'. Route open. Save state kept in browser.';}
+}
+function act(k){
+ if(k==='land'){s.phase=1;log('Landed on Driftwood Cay. Arc active.');}
+ if(k==='explore'){s.phase=2;log('Explored dock. Tax gang controls trade.');}
+ if(k==='meet'){s.phase=3;s.trust+=10;log('Met Mira. Trust +10.');}
+ if(k==='bond'){s.phase=4;s.trust+=25;s.respect+=10;s.berries-=20;log('Dock repaired. Trust +25. Respect +10.');}
+ if(k==='split'){s.phase=5;log('Crew split. Each group learns one truth.');}
+ if(k==='firstloss'){s.phase=6;s.crewHp=62;log('First loss. Sluice rule learned. Crew HP 62.');}
+ if(k==='flashback'){s.phase=7;s.wound=true;log('Ledger revealed. Mira wound resolved.');}
+ if(k==='regroup'){s.phase=8;if(s.wound&&s.trust>=50){s.recruited=true;log('Mira joins crew. Wound resolved and trust passed.');}else{log('Mira waits. Bond gate not passed.');}}
+ if(k==='parallel'){s.phase=9;s.enemyHp=100;log('Role fights won. Captain fight starts.');}
+ if(k==='feast'){s.phase=11;s.berries+=80;log('Feast held. Town gives 80 berries.');}
+ if(k==='world'){s.phase=12;s.bounty+=30000000;log('Bounty poster: 30,000,000. Navy pressure rises.');}
+ if(k==='depart'){s.phase=13;s.route=true;s.island='coral';s.outcome='Liberated';log('Departed. Route to Coral Shoal open.');}
+ render();
+}
+function battle(kind){
+ let dmg=kind==='attack'?22:kind==='special'?38:8;
+ s.enemyHp-=dmg;
+ let back=kind==='guard'?4:14;
+ s.crewHp-=back;
+ log(`Battle: ${kind} deals ${dmg}. Enemy hits back ${back}.`);
+ if(s.enemyHp<=0){s.phase=10;s.enemyHp=0;log('Tax Captain Rook defeated. Island liberated.');}
+ if(s.crewHp<=0){s.crewHp=35;s.enemyHp=70;log('Crew regroups at low HP. Try Sluice Strike.');}
+ render();
+}
+function saveGame(){localStorage.setItem('pirate-rpg-prototype',JSON.stringify(s));log('Saved.');}
+function loadGame(){const raw=localStorage.getItem('pirate-rpg-prototype');if(raw){s=JSON.parse(raw);log('Loaded save.');}else{log('No save found.');}render();}
+function resetGame(){s=fresh();log('New run started.');render();}
+s=fresh();render();
+</script>
+</body>
+</html>
